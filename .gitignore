@@ -42,3 +42,5 @@ Thumbs.db
 api_keys.json
 secrets.json
 *.key
+*.md
+!README.md

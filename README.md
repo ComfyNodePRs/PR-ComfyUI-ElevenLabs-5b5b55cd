@@ -7,6 +7,7 @@ A custom node for ComfyUI that integrates ElevenLabs' text-to-speech API, enabli
 - Pulls your ElevenLabs voices on demand (cached for 1 hour) and maps names → IDs automatically
 - Built-in support for the shipped models: `eleven_multilingual_v2`, `eleven_english_sts_v2`, `eleven_turbo_v2`
 - Voice tuning controls: stability, similarity boost, style, and speaker boost
+- Voice changer node powered by the ElevenLabs speech-to-speech API (with background noise removal toggle)
 - Text input flexibility: type in the node UI or feed text from another node (`input_text` override)
 - Returns a ComfyUI `AUDIO` dict with waveform tensor + sample rate decoded from ElevenLabs MP3 responses
 
@@ -53,15 +54,40 @@ The node reads this variable automatically; there is no API key input inside the
 - **stability**: 0.0–1.0.
 - **similarity_boost**: 0.0–1.0.
 - **style**: 0.0–1.0.
+- **speed**: Playback speed multiplier (0.25–4.0, default 1.0).
 - **use_speaker_boost**: Boolean toggle.
+- **previous_text** (optional): Context text preceding the current segment (sent to API when provided).
+- **next_text** (optional): Context text following the current segment (sent to API when provided).
 
 ### Output
 
 - **AUDIO**: `{"waveform": torch.Tensor(shape: 1 x channels x samples), "sample_rate": int}`
 
+### Voice Changer
+
+Add the "ElevenLabs Voice Changer" node to convert an existing audio clip to another voice using the speech-to-speech API.
+
+#### Inputs
+
+- **audio**: ComfyUI `AUDIO` dict (waveform + sample_rate) to convert.
+- **voice**: Target voice selection (list fetched from your ElevenLabs account).
+- **model**: One of `eleven_english_sts_v2`, `eleven_multilingual_sts_v2` (speech-to-speech capable).
+- **stability**: 0.0–1.0.
+- **similarity_boost**: 0.0–1.0.
+- **style**: 0.0–1.0.
+- **speed**: Playback speed multiplier (0.25–4.0, default 1.0).
+- **use_speaker_boost**: Boolean toggle.
+- **remove_background_noise**: Toggle to run ElevenLabs' background noise removal on input audio.
+- **seed** (optional): Integer seed (0 leaves it unset).
+- **output_format** (optional): MP3 output format variant (default `mp3_44100_128`).
+
+#### Output
+
+- **AUDIO**: Converted audio in the selected voice (decoded from API response).
+
 ## Notes & Troubleshooting
 
-- Voices are fetched from `https://api.elevenlabs.io/v1/voices` and cached for 1 hour. Missing/expired API keys log an error and return a silent placeholder waveform.
+- Voices are fetched from `https://api.elevenlabs.io/v2/voices` (paginated, 100 per page) and cached for 1 hour. Missing/expired API keys log an error and return a silent placeholder waveform.
 - Failures in TTS requests or MP3 decoding also return a 1-sample silent waveform and log the error.
 - Some voices or models may depend on your ElevenLabs subscription tier.
 
